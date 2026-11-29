@@ -112,7 +112,7 @@
       k.label.textContent = p ? p.label : '';
       k.label.style.color = T.labelOn;
       k.value.textContent = p ? p.display : '';
-      k.value.style.color = acc;
+      k.value.style.color = T.valueText || acc;
     });
 
     pads.forEach((b, i) => {
@@ -149,7 +149,7 @@
     const fv = fd ? Math.max(0, Math.min(1, fd.value || 0)) : 0.5;
     css(fcap, T.css.faderCap + `; left: ${8 + fv * 84}%`);
     fLabel.textContent = fd ? fd.label : 'Crossfader';
-    fLabel.style.color = acc;
+    fLabel.style.color = T.faderLabel || acc;
     fValue.textContent = fd ? fd.display : '';
 
     let where = 'Waiting for Live';

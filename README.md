@@ -33,7 +33,7 @@ The app shows "Live: track name" with a green light once the script is talking t
 
 ## Using the app
 
-- **Themes:** switch between **Studio** and **Hardware** in the title bar. The layout never changes between themes; only the look does. The app remembers your choice.
+- **Themes:** switch between **Studio**, **Hardware** and **Rack Sampler** in the title bar. The layout never changes between themes; only the look does. The app remembers your choice.
 - **Always on top:** use the **On top** button, or press Cmd+T. The window stays above Live, including when Live is full screen.
 - **Size:** resize the window freely; the controller scales to fit. The app remembers the window's size and position.
 - **Front strip:** each button shows its function. Learn and View show the view that's active (Clip or Device, Arrange or Session), and Browser, Hot-Swap, Instrument and Mixer light up while they're on, as do the buttons on the Nocturn itself.

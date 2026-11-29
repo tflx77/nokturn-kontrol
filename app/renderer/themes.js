@@ -8,6 +8,8 @@
 //   funcPad(lit, accent)         front-strip pad
 //   funcText(lit)                colour of the word inside a front-strip pad
 // dialTurn sets the colour of the speed dial's main line (null = the mode's accent colour).
+// Optional: valueText and faderLabel set the colour of knob values and the crossfader label
+// (default: the mode's accent colour), for themes where the accent is hard to read on the body.
 // eslint-disable-next-line no-unused-vars
 const THEMES = {
   studio: {
@@ -97,6 +99,58 @@ const THEMES = {
     },
     funcText(lit) {
       return lit ? '#0b2e16' : '#2a2e33';
+    },
+  },
+
+  rack: {
+    name: 'Rack Sampler',
+    // A late-80s rack sampler: light grey panel, blue backlit display, grey cylinder knobs, cream keys.
+    accent: { device: '#f06a22', eq: '#f06a22', mixer: '#4f86bf' },
+    css: {
+      page: 'background: #4a4c4e',
+      body: 'background: linear-gradient(#e0dfda, #c9c7c0); border-radius: 8px; box-shadow: inset 0 2px 0 #f1f0ec, inset 0 -3px 0 #b2b0a8, 0 20px 44px rgba(10,12,14,.45)',
+      slot: 'background: #c2c0b8; box-shadow: inset 0 2px 3px rgba(0,0,0,.22)',
+      cap: 'background: radial-gradient(circle at 50% 42%, #a3a8ac, #858b8f 58%, #646a6e 100%); box-shadow: 0 0 0 2px #5a6064, 0 4px 6px rgba(0,0,0,.4)',
+      pointer: 'background: #e8452c; width: 6px; height: 16px; border-radius: 1px',
+      center: 'background: #18191b; border-radius: 6px; box-shadow: inset 0 0 0 4px #0e0f10, 0 2px 0 rgba(255,255,255,.6)',
+      plate: 'background: linear-gradient(#3169c0, #1f4b95); border-radius: 3px; box-shadow: inset 0 0 0 2px #163a75, inset 0 0 18px rgba(170,205,255,.25)',
+      dialCap: 'background: radial-gradient(circle at 50% 42%, #a3a8ac, #858b8f 58%, #646a6e 100%); box-shadow: 0 0 0 2px #4d5357, 0 4px 8px rgba(0,0,0,.5)',
+      dialText: 'color: #d6e6ff',
+      ticks: 'background: repeating-linear-gradient(90deg, #5b6168 0 1px, transparent 1px 12px)',
+      track: 'background: #000000',
+      faderCap: 'width: 24px; height: 44px; top: 5px; border-radius: 3px; background: linear-gradient(90deg, #8f9599, #c9cdd0 50%, #8f9599); box-shadow: 0 2px 5px rgba(0,0,0,.7)',
+      strip: 'background: linear-gradient(#9aa5af, #86919b); border-top: 2px solid #b6bfc7',
+    },
+    labelOn: '#1b1d20',
+    labelOff: '#8d8f93',
+    funcLabel: '#1b2025',
+    status: '#111417',
+    dialTurn: '#ffffff',
+    valueText: '#a8231f',
+    faderLabel: null,
+    ring(on, value, accent) {
+      const a = Math.round(value * 270);
+      // a printed dot scale around the knob; dots up to the value light in the accent colour
+      return `background: conic-gradient(from 225deg, ${on ? accent : '#7a7e82'} 0 ${a}deg, #7a7e82 ${a}deg 270deg, transparent 270deg); `
+        + '-webkit-mask: radial-gradient(circle closest-side, transparent 0 83%, #000 84% 97%, transparent 98%), '
+        + 'repeating-conic-gradient(from 225deg, #000 0 6deg, transparent 6deg 22.5deg); '
+        + '-webkit-mask-composite: source-in; mask-composite: intersect';
+    },
+    dialRing() {
+      return 'background: radial-gradient(circle closest-side, transparent 0 86%, #1f4b95 87%), '
+        + 'repeating-conic-gradient(#a9c8f5 0 4deg, transparent 4deg 15deg)';
+    },
+    pad(lit, mixer, accent) {
+      const on = mixer ? 'linear-gradient(#8ab8e6, #4f86bf)' : `linear-gradient(#ffb072, ${accent})`;
+      return `background: ${lit ? on : 'linear-gradient(#f4f2ec, #dedad1)'}; border: 2px solid #5b6268; border-radius: 4px; `
+        + 'box-shadow: 0 3px 0 #3f4549, 0 4px 5px rgba(0,0,0,.3)';
+    },
+    funcPad(lit) {
+      return `background: ${lit ? 'linear-gradient(#ffb072, #f06a22)' : 'linear-gradient(#f4f2ec, #dedad1)'}; `
+        + 'border: 2px solid #4d555b; border-radius: 4px; box-shadow: 0 3px 0 #3a4045';
+    },
+    funcText(lit) {
+      return lit ? '#1a1410' : '#22262a';
     },
   },
 };
