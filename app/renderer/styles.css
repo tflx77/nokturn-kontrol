@@ -91,10 +91,21 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
   text-align: center;
   line-height: 1.15;
 }
-.klabel { font-size: 16px; font-weight: 600; margin-top: 6px; min-height: 19px; max-width: 120px; }
-.kvalue { font-size: 14px; min-height: 18px; font-variant-numeric: tabular-nums; }
+.klabel, .blabel {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.08;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.klabel { margin-top: 6px; min-height: 24px; }
+.kvalue { font-family: 'Barlow Condensed', sans-serif; font-size: 19px; font-weight: 500; min-height: 22px; font-variant-numeric: tabular-nums; }
 .slot { flex: 1 1 auto; width: 30px; min-height: 18px; margin: 4px 0 8px; border-radius: 15px; }
-.blabel { font-size: 15px; min-height: 36px; display: flex; align-items: flex-end; justify-content: center; max-width: 120px; margin-bottom: 6px; }
+.blabel { font-size: 20px; min-height: 44px; margin-bottom: 6px; display: flex; align-items: flex-end; justify-content: center; }
 .pad { width: 100%; max-width: 92px; height: 42px; flex: 0 0 auto; }
 
 /* Centre: speed dial over the crossfader */
@@ -103,28 +114,41 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .dial { position: relative; width: 108px; height: 108px; margin-bottom: 6px; }
 .dring { position: absolute; inset: 0; border-radius: 50%; }
 .dcap { position: absolute; left: 19px; top: 19px; width: 70px; height: 70px; border-radius: 50%; }
-.dline { font-size: 15px; }
-.dline.turn { font-size: 18px; font-weight: 600; }
+.dline { font-size: 18px; }
+.dline.turn { font-size: 22px; font-weight: 600; }
 .dline.active { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .fader { position: relative; width: 100%; height: 54px; margin-top: auto; }
 .ticks { position: absolute; left: 10px; right: 10px; top: 8px; height: 38px; }
 .track { position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; }
 .fcap { position: absolute; transform: translateX(-50%); transition: left 60ms linear; }
-.flabel { font-size: 17px; font-weight: 600; margin-top: 6px; }
-.fvalue { font-size: 14px; color: #c9ccd0; min-height: 17px; }
+.flabel { font-size: 21px; font-weight: 600; margin-top: 6px; }
+.fvalue { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; color: #c9ccd0; min-height: 21px; }
 
-/* Front strip */
-.func { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.func .pad { height: 40px; }
-.func .flabel { font-size: 15px; font-weight: 600; margin-top: 0; min-height: 36px; }
+/* Front strip: each button carries its own word; toggles show the view that's active */
+.func { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.fpad {
+  width: 100%;
+  max-width: 104px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+.fcaption { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 500; min-height: 19px; text-align: center; }
 .status {
   font-family: 'Barlow Condensed', sans-serif;
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.2;
   text-align: center;
   align-self: center;
+  max-width: 100%;
 }
+.status .sdevice { font-size: 27px; font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
+.status .spage { font-size: 19px; font-weight: 500; line-height: 1.2; margin-top: 3px; }
 
 /* Waiting overlay */
 .waiting {

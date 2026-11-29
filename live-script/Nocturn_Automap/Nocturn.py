@@ -22,6 +22,7 @@
 #   Mixer   toggle mixer mode for the selected track:
 #             knobs 1-8 = sends A-H, numbered buttons 1-8 = reset that send to 0 (lit if send > 0),
 #             crossfader = pan, speed dial turn = track volume (press + turn still changes track)
+#   User, FX and Inst light while the browser, Hot-Swap or the track's instrument is active.
 #
 # The script also sends its live state as JSON to the Nocturn Companion app on 127.0.0.1:9123.
 
@@ -343,6 +344,7 @@ class Nocturn(ControlSurface):
         self._watched_values = []
         self._state_dirty = True
         self._ticks = 0
+        self._last_views = None
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.setblocking(False)
         with self.component_guard():
@@ -879,8 +881,37 @@ class Nocturn(ControlSurface):
     def _on_value_changed(self):
         self._state_dirty = True
 
+    def _view_state(self):
+        """Which views the front-strip buttons switch, as Live shows them right now."""
+        try:
+            view = self.application().view
+            vis = view.is_view_visible
+            browse = bool(getattr(view, 'browse_mode', False))
+            return (vis('Detail'), vis('Detail/Clip'), vis('Session'), vis('Browser'), browse,
+                    self._is_instrument(self._device))
+        except Exception:
+            return (False, False, False, False, False, False)
+
+    @staticmethod
+    def _is_instrument(device):
+        try:
+            return device is not None and device.type == Live.Device.DeviceType.instrument
+        except Exception:
+            return False
+
+    def _check_views(self):
+        views = self._view_state()
+        if views != self._last_views:
+            self._last_views = views
+            detail, clip, session, browser, browse, instrument = views
+            self._user_button.send_value(127 if browser else 0, True)
+            self._fx_button.send_value(127 if browse else 0, True)
+            self._inst_button.send_value(127 if instrument else 0, True)
+            self._state_dirty = True
+
     def update_display(self):
         ControlSurface.update_display(self)
+        self._check_views()
         self._ticks += 1
         if self._state_dirty or self._ticks >= HEARTBEAT_TICKS:
             self._state_dirty = False
@@ -918,7 +949,7 @@ class Nocturn(ControlSurface):
         for i, p in enumerate(self._knob_params):
             label = None
             if self._mixer_mode and i < len(returns):
-                label = 'Send ' + returns[i].name
+                label = returns[i].name
             elif eq and i < len(eq_names):
                 label = eq_names[i]
             knobs.append(self._param_state(p, label))
@@ -928,7 +959,7 @@ class Nocturn(ControlSurface):
             sends = self._sends()
             for i in range(8):
                 if i < len(sends):
-                    buttons.append({'label': 'Reset ' + (returns[i].name if i < len(returns) else sends[i].name),
+                    buttons.append({'label': 'Reset send %s' % chr(65 + i),
                                     'on': sends[i].value > sends[i].min})
                 else:
                     buttons.append(None)
@@ -949,15 +980,17 @@ class Nocturn(ControlSurface):
             index, count = self._bank_index, len(self._banks)
             page_name = self._bank_names[self._bank_index] if self._bank_names else ''
         step = 'band' if eq else 'page'
+        detail, clip, session, browser, browse, instrument = self._last_views or self._view_state()
+        # label: the word shown in the button; caption: what the button switches between.
         funcs = [
-            {'label': 'Clip / Device', 'lit': False},
-            {'label': 'Arrange / Session', 'lit': False},
-            {'label': 'Previous ' + step, 'lit': index > 0 and not self._mixer_mode},
+            {'label': 'Clip' if clip else 'Device', 'caption': 'Clip / Device', 'lit': detail},
+            {'label': 'Session' if session else 'Arrange', 'caption': 'Arrange / Session', 'lit': True},
+            {'label': 'Prev ' + step, 'lit': index > 0 and not self._mixer_mode},
             {'label': 'Next ' + step, 'lit': index < count - 1 and not self._mixer_mode},
-            {'label': 'Browser', 'lit': False},
-            {'label': 'Hot-Swap', 'lit': False},
-            {'label': 'Instrument', 'lit': False},
-            {'label': 'Mixer mode', 'lit': self._mixer_mode},
+            {'label': 'Browser', 'lit': browser},
+            {'label': 'Hot-Swap', 'lit': browse},
+            {'label': 'Instrument', 'lit': instrument},
+            {'label': 'Mixer', 'lit': self._mixer_mode},
         ]
         fader = self._fader_target()
         return {

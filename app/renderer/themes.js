@@ -6,6 +6,7 @@
 //   dialRing(accent)             speed dial ring
 //   pad(lit, mixer, accent)      numbered pad
 //   funcPad(lit, accent)         front-strip pad
+//   funcText(lit)                colour of the word inside a front-strip pad
 // dialTurn sets the colour of the speed dial's main line (null = the mode's accent colour).
 // eslint-disable-next-line no-unused-vars
 const THEMES = {
@@ -21,16 +22,16 @@ const THEMES = {
       center: 'background: #2c3035; border-radius: 16px',
       plate: 'background: transparent',
       dialCap: 'background: radial-gradient(circle at 40% 35%, #50565d, #1c1f22 72%)',
-      dialText: 'color: #c9ccd0',
+      dialText: 'color: #e4e2dc',
       ticks: 'background: repeating-linear-gradient(90deg, #5a6068 0 1px, transparent 1px 14px)',
       track: 'background: #121416',
       faderCap: 'width: 28px; height: 34px; top: 10px; border-radius: 6px; background: linear-gradient(#5a6068, #2e3237); border: 1px solid #8e959d',
       strip: 'background: #30343a; border-top: 1px solid #3d4248',
     },
-    labelOn: '#e4e2dc',
-    labelOff: '#6b7178',
-    funcLabel: '#e4e2dc',
-    status: '#e4e2dc',
+    labelOn: '#ffffff',
+    labelOff: '#8a9098',
+    funcLabel: '#c9ccd0',
+    status: '#ffffff',
     dialTurn: null, // null = use the mode's accent colour
     ring(on, value, accent) {
       const a = Math.round(value * 270);
@@ -47,6 +48,9 @@ const THEMES = {
     funcPad(lit, accent) {
       return `background: ${lit ? accent : '#1b1d20'}; border: 1px solid ${lit ? accent : '#454a51'}; border-radius: 9px`;
     },
+    funcText(lit) {
+      return lit ? '#16181b' : '#e4e2dc';
+    },
   },
 
   hardware: {
@@ -61,16 +65,16 @@ const THEMES = {
       center: 'background: transparent',
       plate: 'background: linear-gradient(#e6e8ea, #cfd3d6); border-radius: 14px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12)',
       dialCap: 'background: radial-gradient(circle at 42% 34%, #ffffff, #c9cdd1 55%, #8f959b 100%); box-shadow: 0 3px 6px rgba(0,0,0,.4)',
-      dialText: 'color: #2f343a',
+      dialText: 'color: #1f2328',
       ticks: 'background: repeating-linear-gradient(90deg, #d7d9db 0 2px, transparent 2px 12px)',
       track: 'background: #0d0d0e',
       faderCap: 'width: 26px; height: 50px; top: 2px; border-radius: 8px; background: linear-gradient(90deg, #c9cdd1, #ffffff 45%, #b8bdc2); box-shadow: 0 3px 6px rgba(0,0,0,.6)',
       strip: 'background: linear-gradient(#f3f4f5, #d8dbde)',
     },
-    labelOn: '#e4e2dc',
-    labelOff: '#6b7178',
-    funcLabel: '#2f343a',
-    status: '#2f343a',
+    labelOn: '#ffffff',
+    labelOff: '#8a8a90',
+    funcLabel: '#3a3f45',
+    status: '#1f2328',
     dialTurn: '#b3261e',
     ring(on, value) {
       const a = Math.round(value * 270);
@@ -90,6 +94,9 @@ const THEMES = {
     funcPad(lit) {
       return `background: ${lit ? 'radial-gradient(circle at 50% 40%, #8ef0a5, #1f9e44)' : 'linear-gradient(#ffffff, #dde0e3)'}; `
         + 'border: 1px solid #b9bec3; border-radius: 11px; box-shadow: 0 2px 3px rgba(0,0,0,.18)';
+    },
+    funcText(lit) {
+      return lit ? '#0b2e16' : '#2a2e33';
     },
   },
 };

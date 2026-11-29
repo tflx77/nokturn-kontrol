@@ -60,10 +60,12 @@
 
   function func(i) {
     const f = el('div', 'func', strip);
-    funcs[i] = { pad: el('div', 'pad', f), label: el('div', 'flabel', f) };
+    funcs[i] = { pad: el('div', 'fpad', f), caption: el('div', 'fcaption', f) };
   }
   for (let i = 0; i < 4; i++) func(i);
   const status = el('div', 'status', strip);
+  const sDevice = el('div', 'sdevice', status);
+  const sPage = el('div', 'spage', status);
   for (let i = 4; i < 8; i++) func(i);
 
   // ------------------------------------------------------------ themes
@@ -107,26 +109,28 @@
       css(k.cap, T.css.cap + `; transform: rotate(${-135 + v * 270}deg)`);
       css(k.pointer, T.css.pointer);
       css(k.slot, T.css.slot);
-      k.label.textContent = p ? p.label : (state ? 'Unused' : '—');
-      k.label.style.color = p ? T.labelOn : T.labelOff;
+      k.label.textContent = p ? p.label : '';
+      k.label.style.color = T.labelOn;
       k.value.textContent = p ? p.display : '';
       k.value.style.color = acc;
     });
 
     pads.forEach((b, i) => {
       const p = (s.buttons || [])[i];
-      let text = p ? p.label : (state ? 'Not used' : '—');
+      let text = p ? p.label : '';
       if (p && p.enabled === false) text += ' (off)';
       b.label.textContent = text;
-      b.label.style.color = p ? T.labelOn : T.labelOff;
+      b.label.style.color = p && p.enabled === false ? T.labelOff : T.labelOn;
       css(b.pad, T.pad(!!(p && p.on), mixer, acc));
     });
 
     funcs.forEach((f, i) => {
       const p = (s.funcs || [])[i];
-      f.label.textContent = p ? p.label : '—';
-      f.label.style.color = T.funcLabel;
-      css(f.pad, T.funcPad(!!(p && p.lit), acc));
+      const lit = !!(p && p.lit);
+      f.pad.textContent = p ? p.label : '';
+      css(f.pad, T.funcPad(lit, acc) + `; color: ${T.funcText(lit)}`);
+      f.caption.textContent = (p && p.caption) || '';
+      f.caption.style.color = T.funcLabel;
     });
 
     const d = s.dial || {};
@@ -148,17 +152,19 @@
     fLabel.style.color = acc;
     fValue.textContent = fd ? fd.display : '';
 
-    let line = 'Waiting for Live';
+    let where = 'Waiting for Live';
+    let pg = '';
     if (state) {
-      const where = s.mode === 'mixer' ? `Mixer: ${s.track}` : (s.device || 'No device');
-      const off = s.mode !== 'mixer' && s.deviceOn === false ? ' (off)' : '';
-      const pg = s.page && s.mode !== 'mixer' && s.page.count
-        ? `\n${s.mode === 'eq' ? 'Band' : 'Page'} ${s.page.index + 1} of ${s.page.count}${s.mode === 'eq' ? '' : ': ' + s.page.name}`
-        : '';
-      line = where + off + pg;
+      where = s.mode === 'mixer' ? `Mixer: ${s.track}` : (s.device || 'No device');
+      if (s.mode !== 'mixer' && s.deviceOn === false) where += ' (off)';
+      if (s.page && s.mode !== 'mixer' && s.page.count) {
+        pg = s.mode === 'eq'
+          ? `Band ${s.page.index + 1} of ${s.page.count}`
+          : `Page ${s.page.index + 1} of ${s.page.count}: ${s.page.name}`;
+      }
     }
-    status.textContent = line;
-    status.style.whiteSpace = 'pre-line';
+    sDevice.textContent = where;
+    sPage.textContent = pg;
     status.style.color = T.status;
   }
 

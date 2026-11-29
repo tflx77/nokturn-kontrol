@@ -36,6 +36,7 @@ The app shows "Live: track name" with a green light once the script is talking t
 - **Themes:** switch between **Studio** and **Hardware** in the title bar. The layout never changes between themes; only the look does. The app remembers your choice.
 - **Always on top:** use the **On top** button, or press Cmd+T. The window stays above Live, including when Live is full screen.
 - **Size:** resize the window freely; the controller scales to fit. The app remembers the window's size and position.
+- **Front strip:** each button shows its function. Learn and View show the view that's active (Clip or Device, Arrange or Session), and Browser, Hot-Swap, Instrument and Mixer light up while they're on, as do the buttons on the Nocturn itself.
 
 The control script is documented in [`live-script/Nocturn_Automap/README.md`](live-script/Nocturn_Automap/README.md), with a table of every control in [`QUICK_REFERENCE.md`](live-script/Nocturn_Automap/QUICK_REFERENCE.md).
 
@@ -59,7 +60,7 @@ The script sends its state as a small JSON message over UDP to `127.0.0.1:9123`.
 
 Themes live in [`app/renderer/themes.js`](app/renderer/themes.js). Copy an entry, give it a new key and name, and change its colours and styles. It appears in the theme switch automatically. Each theme has:
 - static CSS for surfaces such as the body, slots, knob caps and strip;
-- small functions for the parts that depend on state, such as the LED rings (lit up to the current value) and the pads (lit or unlit).
+- small functions for the parts that depend on state, such as the LED rings (lit up to the current value), the pads (lit or unlit) and the colour of the words inside the front-strip buttons.
 
 ## Project layout
 
