@@ -801,6 +801,7 @@ class Nocturn(ControlSurface):
         if self._device is not None and len(self._device.parameters) > 0:
             p = self._device.parameters[0]
             self._flip(p)
+            self._state_dirty = True
             self.show_message('%s: %s' % (self._device.name, 'On' if p.value else 'Off'))
 
     @_logged
