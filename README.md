@@ -13,8 +13,8 @@ It works with **Nocturn_Automap**, a Live 12 control script included in this rep
 ## Run it
 
 ```bash
-git clone https://github.com/<you>/nocturn-companion.git
-cd nocturn-companion
+git clone https://github.com/tflx77/nokturn-kontrol.git
+cd nokturn-kontrol
 npm install
 npm start
 ```

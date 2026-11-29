@@ -3,6 +3,11 @@
   "productName": "Nocturn Companion",
   "version": "0.1.0",
   "description": "An always-on-top display that shows what every Novation Nocturn control does in Ableton Live, live.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tflx77/nokturn-kontrol.git"
+  },
+  "homepage": "https://github.com/tflx77/nokturn-kontrol",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
