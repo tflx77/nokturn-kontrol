@@ -1,0 +1,158 @@
+/* Layout and structure only. Colours and surface styles come from themes.js. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: Barlow, system-ui, sans-serif;
+  background: #1b1d20;
+  color: #e4e2dc;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* Header: drag region with room for the macOS window buttons */
+#header {
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 84px;
+  background: #1b1d20;
+  -webkit-app-region: drag;
+}
+#header button, #header .segmented { -webkit-app-region: no-drag; }
+.spacer { flex: 1; }
+.connection { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c9ccd0; }
+.connection .dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7178; }
+.connection.live .dot { background: #4fd873; box-shadow: 0 0 6px #4fd873; }
+.segmented { display: flex; gap: 2px; background: #2a2e33; border-radius: 8px; padding: 3px; }
+.segmented button, .pin {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  background: transparent;
+  color: #d6d4ce;
+}
+.segmented button[aria-pressed="true"], .pin[aria-pressed="true"] { background: #e9e7e1; color: #1c1f23; }
+.pin { background: #2a2e33; }
+
+/* Stage: drawn at a fixed design size and scaled to fit the window */
+#viewport { flex: 1; position: relative; overflow: hidden; }
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1240px;
+  height: 620px;
+  padding: 10px;
+  transform-origin: center center;
+}
+
+.controller {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 30px 36px 0;
+}
+.row, .strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 240px repeat(4, minmax(0, 1fr));
+  column-gap: 12px;
+  align-items: start;
+}
+.strip { margin: auto -36px 0; padding: 16px 36px 18px; }
+
+/* Encoder column: knob on a slot above its numbered pad */
+.col { display: flex; flex-direction: column; align-items: center; height: 430px; }
+.knob { position: relative; width: 80px; height: 80px; flex: 0 0 auto; }
+.ring { position: absolute; inset: 0; border-radius: 50%; }
+.cap {
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  padding-top: 5px;
+  transition: transform 60ms linear;
+}
+.pointer { width: 3px; height: 12px; border-radius: 2px; }
+.klabel, .blabel, .flabel, .dline {
+  font-family: 'Barlow Condensed', sans-serif;
+  text-align: center;
+  line-height: 1.15;
+}
+.klabel { font-size: 16px; font-weight: 600; margin-top: 6px; min-height: 19px; max-width: 120px; }
+.kvalue { font-size: 14px; min-height: 18px; font-variant-numeric: tabular-nums; }
+.slot { flex: 1 1 auto; width: 30px; min-height: 18px; margin: 4px 0 8px; border-radius: 15px; }
+.blabel { font-size: 15px; min-height: 36px; display: flex; align-items: flex-end; justify-content: center; max-width: 120px; margin-bottom: 6px; }
+.pad { width: 100%; max-width: 92px; height: 42px; flex: 0 0 auto; }
+
+/* Centre: speed dial over the crossfader */
+.center { display: flex; flex-direction: column; align-items: center; height: 430px; padding: 14px 12px 16px; }
+.plate { width: 100%; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.dial { position: relative; width: 108px; height: 108px; margin-bottom: 6px; }
+.dring { position: absolute; inset: 0; border-radius: 50%; }
+.dcap { position: absolute; left: 19px; top: 19px; width: 70px; height: 70px; border-radius: 50%; }
+.dline { font-size: 15px; }
+.dline.turn { font-size: 18px; font-weight: 600; }
+.dline.active { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.fader { position: relative; width: 100%; height: 54px; margin-top: auto; }
+.ticks { position: absolute; left: 10px; right: 10px; top: 8px; height: 38px; }
+.track { position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; }
+.fcap { position: absolute; transform: translateX(-50%); transition: left 60ms linear; }
+.flabel { font-size: 17px; font-weight: 600; margin-top: 6px; }
+.fvalue { font-size: 14px; color: #c9ccd0; min-height: 17px; }
+
+/* Front strip */
+.func { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.func .pad { height: 40px; }
+.func .flabel { font-size: 15px; font-weight: 600; margin-top: 0; min-height: 36px; }
+.status {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.2;
+  text-align: center;
+  align-self: center;
+}
+
+/* Waiting overlay */
+.waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 22, 26, .72);
+  border-radius: 30px;
+}
+.waiting[hidden] { display: none; }
+.waiting .card { max-width: 560px; background: #24272b; border-radius: 16px; padding: 28px 32px; text-align: left; }
+.waiting h1 { margin: 0 0 10px; font-family: 'Barlow Condensed', sans-serif; font-size: 34px; }
+.waiting p { margin: 0 0 14px; font-size: 18px; line-height: 1.5; color: #c9ccd0; }
+.waiting .error { color: #ff8a80; }
+.waiting button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  min-height: 44px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  background: #e9e7e1;
+  color: #1c1f23;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap, .fcap { transition: none; }
+}

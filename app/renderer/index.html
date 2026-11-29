@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <title>Nocturn Companion</title>
+  <link rel="stylesheet" href="../../node_modules/@fontsource/barlow/400.css">
+  <link rel="stylesheet" href="../../node_modules/@fontsource/barlow-condensed/500.css">
+  <link rel="stylesheet" href="../../node_modules/@fontsource/barlow-condensed/600.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="header">
+    <span id="connection" class="connection" role="status" aria-live="polite">
+      <span class="dot"></span><span class="text">Waiting for Live</span>
+    </span>
+    <span class="spacer"></span>
+    <div id="themes" class="segmented" role="group" aria-label="Theme"></div>
+    <button id="ontop" class="pin" type="button" aria-pressed="true" title="Keep on top">On top</button>
+  </header>
+
+  <main id="viewport">
+    <div id="stage">
+      <div id="controller" class="controller">
+        <div class="row" id="row"></div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <div id="waiting" class="waiting" hidden>
+        <div class="card">
+          <h1>Waiting for Live</h1>
+          <p>Start the Nocturn app, then open Ableton Live with Control Surface 1 set to Nocturn_Automap
+            (Settings › Link, Tempo &amp; MIDI, input and output Nocturn).</p>
+          <p id="listener-error" class="error" hidden></p>
+          <button id="install" type="button">Install the Live script…</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="themes.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

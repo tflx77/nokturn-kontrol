@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+live-script/Nocturn_Automap/__pycache__/
+live-script/Nocturn_Automap/nocturn_log.txt
+live-script/Nocturn_Automap/nocturn_devices.txt

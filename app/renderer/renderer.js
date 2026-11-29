@@ -1,0 +1,221 @@
+/* global THEMES */
+// Draws the Nocturn once, then updates labels, values and lights from the script's state messages.
+
+(() => {
+  const STAGE = { width: 1240, height: 620 };
+  const OFFSETS = [34, 92, 0, 62, 62, 0, 92, 34]; // knob heights, as on the hardware
+  const STALE_MS = 5000; // the script sends at least every 2 s while Live runs
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, parent) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  let themeId = 'studio';
+  let state = null;
+  let lastMessage = 0;
+
+  // ------------------------------------------------------------ build the controller
+  const knobs = [];
+  const pads = [];
+  const funcs = [];
+  const row = $('row');
+  const strip = $('strip');
+
+  function column(i) {
+    const col = el('div', 'col', row);
+    el('div', null, col).style.height = OFFSETS[i] + 'px';
+    const knob = el('div', 'knob', col);
+    const ring = el('div', 'ring', knob);
+    const cap = el('div', 'cap', knob);
+    const pointer = el('div', 'pointer', cap);
+    const label = el('div', 'klabel', col);
+    const value = el('div', 'kvalue', col);
+    const slot = el('div', 'slot', col);
+    const blabel = el('div', 'blabel', col);
+    const pad = el('div', 'pad', col);
+    knobs[i] = { ring, cap, pointer, label, value, slot };
+    pads[i] = { label: blabel, pad };
+  }
+
+  for (let i = 0; i < 4; i++) column(i);
+  const center = el('div', 'center', row);
+  const plate = el('div', 'plate', center);
+  const dial = el('div', 'dial', plate);
+  const dring = el('div', 'dring', dial);
+  const dcap = el('div', 'dcap', dial);
+  const dTurn = el('div', 'dline turn', plate);
+  const dHold = el('div', 'dline', plate);
+  const dTap = el('div', 'dline', plate);
+  const fader = el('div', 'fader', center);
+  const ticks = el('div', 'ticks', fader);
+  const track = el('div', 'track', fader);
+  const fcap = el('div', 'fcap', fader);
+  const fLabel = el('div', 'flabel', center);
+  const fValue = el('div', 'fvalue', center);
+  for (let i = 4; i < 8; i++) column(i);
+
+  function func(i) {
+    const f = el('div', 'func', strip);
+    funcs[i] = { pad: el('div', 'pad', f), label: el('div', 'flabel', f) };
+  }
+  for (let i = 0; i < 4; i++) func(i);
+  const status = el('div', 'status', strip);
+  for (let i = 4; i < 8; i++) func(i);
+
+  // ------------------------------------------------------------ themes
+  function buildThemePicker() {
+    const box = $('themes');
+    box.innerHTML = '';
+    Object.keys(THEMES).forEach((id) => {
+      const b = el('button', null, box);
+      b.type = 'button';
+      b.textContent = THEMES[id].name;
+      b.setAttribute('aria-pressed', String(id === themeId));
+      b.addEventListener('click', () => {
+        themeId = id;
+        window.companion.setTheme(id);
+        buildThemePicker();
+        render();
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ render
+  const css = (node, text) => { node.style.cssText = text; };
+  const mode = () => (state && state.mode) || 'device';
+
+  function render() {
+    const T = THEMES[themeId] || THEMES.studio;
+    const acc = T.accent[mode()] || T.accent.device;
+    const mixer = mode() === 'mixer';
+    const s = state || {};
+
+    document.body.style.cssText = T.css.page;
+    css($('controller'), T.css.body);
+    css(strip, T.css.strip);
+    css(center, T.css.center);
+    css(plate, T.css.plate);
+
+    knobs.forEach((k, i) => {
+      const p = (s.knobs || [])[i];
+      const v = p ? Math.max(0, Math.min(1, p.value || 0)) : 0;
+      css(k.ring, T.ring(!!p, v, acc));
+      css(k.cap, T.css.cap + `; transform: rotate(${-135 + v * 270}deg)`);
+      css(k.pointer, T.css.pointer);
+      css(k.slot, T.css.slot);
+      k.label.textContent = p ? p.label : (state ? 'Unused' : '—');
+      k.label.style.color = p ? T.labelOn : T.labelOff;
+      k.value.textContent = p ? p.display : '';
+      k.value.style.color = acc;
+    });
+
+    pads.forEach((b, i) => {
+      const p = (s.buttons || [])[i];
+      let text = p ? p.label : (state ? 'Not used' : '—');
+      if (p && p.enabled === false) text += ' (off)';
+      b.label.textContent = text;
+      b.label.style.color = p ? T.labelOn : T.labelOff;
+      css(b.pad, T.pad(!!(p && p.on), mixer, acc));
+    });
+
+    funcs.forEach((f, i) => {
+      const p = (s.funcs || [])[i];
+      f.label.textContent = p ? p.label : '—';
+      f.label.style.color = T.funcLabel;
+      css(f.pad, T.funcPad(!!(p && p.lit), acc));
+    });
+
+    const d = s.dial || {};
+    css(dring, T.dialRing(acc));
+    css(dcap, T.css.dialCap);
+    [dTurn, dHold, dTap].forEach((n) => css(n, T.css.dialText));
+    dTurn.textContent = d.turn || 'Turn: devices';
+    dHold.textContent = d.hold || 'Press + turn: tracks';
+    dTap.textContent = d.tap || 'Quick press: device on / off';
+    dHold.classList.toggle('active', !!d.held);
+    dTurn.style.color = T.dialTurn || acc;
+
+    const fd = s.fader;
+    css(ticks, T.css.ticks);
+    css(track, T.css.track);
+    const fv = fd ? Math.max(0, Math.min(1, fd.value || 0)) : 0.5;
+    css(fcap, T.css.faderCap + `; left: ${8 + fv * 84}%`);
+    fLabel.textContent = fd ? fd.label : 'Crossfader';
+    fLabel.style.color = acc;
+    fValue.textContent = fd ? fd.display : '';
+
+    let line = 'Waiting for Live';
+    if (state) {
+      const where = s.mode === 'mixer' ? `Mixer: ${s.track}` : (s.device || 'No device');
+      const off = s.mode !== 'mixer' && s.deviceOn === false ? ' (off)' : '';
+      const pg = s.page && s.mode !== 'mixer' && s.page.count
+        ? `\n${s.mode === 'eq' ? 'Band' : 'Page'} ${s.page.index + 1} of ${s.page.count}${s.mode === 'eq' ? '' : ': ' + s.page.name}`
+        : '';
+      line = where + off + pg;
+    }
+    status.textContent = line;
+    status.style.whiteSpace = 'pre-line';
+    status.style.color = T.status;
+  }
+
+  // ------------------------------------------------------------ connection
+  function setConnected(on) {
+    $('connection').classList.toggle('live', on);
+    $('connection').querySelector('.text').textContent = on
+      ? `Live: ${state && state.track ? state.track : 'connected'}`
+      : 'Waiting for Live';
+    $('waiting').hidden = on;
+  }
+
+  setInterval(() => {
+    if (state && Date.now() - lastMessage > STALE_MS) {
+      state = null;
+      setConnected(false);
+      render();
+    }
+  }, 1000);
+
+  // ------------------------------------------------------------ scale to window
+  function fit() {
+    const vp = $('viewport');
+    const scale = Math.min(vp.clientWidth / STAGE.width, vp.clientHeight / STAGE.height);
+    $('stage').style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  window.addEventListener('resize', fit);
+
+  // ------------------------------------------------------------ wiring
+  const onTopBtn = $('ontop');
+  const showOnTop = (on) => onTopBtn.setAttribute('aria-pressed', String(on));
+  onTopBtn.addEventListener('click', async () => {
+    const s = await window.companion.setOnTop(onTopBtn.getAttribute('aria-pressed') !== 'true');
+    showOnTop(s.alwaysOnTop);
+  });
+  $('install').addEventListener('click', () => window.companion.installScript());
+
+  window.companion.onState((msg) => {
+    if (!msg || msg.v !== 1) return;
+    state = msg;
+    lastMessage = Date.now();
+    setConnected(true);
+    render();
+  });
+  window.companion.onListenerError((text) => {
+    const e = $('listener-error');
+    e.textContent = text;
+    e.hidden = false;
+  });
+  window.companion.onSettings((s) => showOnTop(s.alwaysOnTop));
+
+  window.companion.getSettings().then((s) => {
+    if (THEMES[s.theme]) themeId = s.theme;
+    showOnTop(s.alwaysOnTop);
+    buildThemePicker();
+    render();
+    setConnected(false);
+    fit();
+  });
+})();

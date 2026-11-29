@@ -1,0 +1,42 @@
+{
+  "name": "nocturn-companion",
+  "productName": "Nocturn Companion",
+  "version": "0.1.0",
+  "description": "An always-on-top display that shows what every Novation Nocturn control does in Ableton Live, live.",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac --universal"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.nocturn-companion",
+    "productName": "Nocturn Companion",
+    "files": [
+      "app/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "live-script/Nocturn_Automap",
+        "to": "Nocturn_Automap"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": "-"
+    },
+    "publish": null
+  }
+}
