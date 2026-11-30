@@ -39,6 +39,7 @@ The app shows "Live: track name" with a green light once the script is talking t
   - **Pop up:** the window stays hidden until you touch a knob or the crossfader, press a button or turn the speed dial. It appears without taking focus from Live, stays up while your finger is on a knob or a button is held, and hides 2 seconds after you let go. It stays up while you're moving the mouse over it.
 - **Size:** resize the window freely; the controller scales to fit. The app remembers the window's size and position.
 - **Front strip:** each button shows its function. Learn and View show the view that's active (Clip or Device, Arrange or Session), and Browser, Hot-Swap and Mixer light up while they're on, as do the buttons on the Nocturn itself.
+- **Scrolling tracks:** while you hold the speed dial down and turn it to move through tracks, the window turns see-through (20%) so you can see Live's track list behind it. It's fully visible again when you let go.
 - **Show / hide:** in On top mode, press **Inst** on the Nocturn to hide the app, and again to bring it back without taking focus from Live. Cmd+Shift+N in the app, or clicking its Dock icon, also shows or hides it.
 
 The control script is documented in [`live-script/Nocturn_Automap/README.md`](live-script/Nocturn_Automap/README.md), with a table of every control in [`QUICK_REFERENCE.md`](live-script/Nocturn_Automap/QUICK_REFERENCE.md).

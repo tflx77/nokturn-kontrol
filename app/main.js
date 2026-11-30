@@ -13,6 +13,7 @@ const DESIGN = { width: 1240, height: 660 }; // header + controller, in CSS px
 
 let win = null;
 const POPUP_HIDE_MS = 2000; // pop-up mode: hide this long after the last Nocturn activity
+const SCROLL_OPACITY = 0.2; // while scrolling tracks (dial pressed and turned), so Live shows through
 
 // mode: 'ontop' = always visible above Live; 'popup' = appears while the Nocturn is in use.
 let settings = { theme: 'studio', mode: 'ontop', bounds: null };
@@ -134,6 +135,7 @@ function setMode(mode) {
 }
 
 // The script sends running counts; act only when they change, not on the first message.
+let seeThrough = false;
 let lastActivity = null;
 let lastToggle = null;
 function handleCounters(state) {
@@ -150,6 +152,13 @@ function handleCounters(state) {
   if (nowHolding && !holding) popUp();
   if (!nowHolding && holding) scheduleHide();
   holding = nowHolding;
+
+  // See-through while the speed dial is pressed and turned to scroll tracks.
+  const scrolling = Boolean(state.dial && state.dial.scrolling);
+  if (win && !win.isDestroyed() && scrolling !== seeThrough) {
+    seeThrough = scrolling;
+    win.setOpacity(scrolling ? SCROLL_OPACITY : 1);
+  }
 }
 
 function send(channel, payload) {

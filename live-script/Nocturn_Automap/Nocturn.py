@@ -810,6 +810,7 @@ class Nocturn(ControlSurface):
         step = 1 if value < 64 else -1
         if self._dial_track_mode:
             self._turned_while_held = True
+            self._state_dirty = True
             tracks = self._all_tracks()
             current = self.song().view.selected_track
             if current in tracks:
@@ -1001,6 +1002,8 @@ class Nocturn(ControlSurface):
                 'hold': 'Press + turn: tracks',
                 'tap': 'Quick press: device on / off',
                 'held': self._dial_track_mode,
+                # pressed and turned: scrolling through tracks (the app turns see-through)
+                'scrolling': self._dial_track_mode and self._turned_while_held,
             },
             'fader': self._param_state(fader, 'Track pan' if self._mixer_mode else 'Crossfader'),
             'activity': self._activity,
