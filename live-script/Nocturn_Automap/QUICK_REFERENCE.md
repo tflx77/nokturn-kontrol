@@ -16,8 +16,7 @@ Each knob works with the numbered button directly beneath it. All MIDI is on cha
 | Page + | Press | Next page (EQ Eight: next band). Lit when there's a page that way |
 | User | Press | Show / hide the browser. Lit while the browser is open |
 | FX | Press | Hot-Swap presets for the selected device. Press again to leave. Lit while Hot-Swap is on |
-| Inst | Press | Jump to the track's instrument and unfold it. Lit while the instrument is selected |
-| Inst | Press again while on it | Fold / unfold the instrument |
+| Inst | Press | Show / hide the Nocturn Companion app |
 | Mixer | Press | Mixer mode on / off. Lit while on |
 
 ## Device mode (any device except EQ Eight)

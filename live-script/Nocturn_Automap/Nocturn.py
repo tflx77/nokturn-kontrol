@@ -17,12 +17,14 @@
 #   Page +  next page (EQ Eight: next band)
 #   User    show / hide the browser
 #   FX      Hot-Swap presets for the selected device
-#   Inst    jump to the selected track's instrument (VST or Live) in Device view, unfolding it;
-#           press again while on it to fold / unfold it
+#   Inst    show / hide the Nocturn Companion app
 #   Mixer   toggle mixer mode for the selected track:
 #             knobs 1-8 = sends A-H, numbered buttons 1-8 = reset that send to 0 (lit if send > 0),
 #             crossfader = pan, speed dial turn = track volume (press + turn still changes track)
-#   User, FX and Inst light while the browser, Hot-Swap or the track's instrument is active.
+#   User and FX light while the browser or Hot-Swap is active.
+#
+# Touching a knob or the crossfader (the Nocturn app's touch notes 1-10), pressing a button or
+# turning the speed dial counts as activity: the companion app becomes fully visible again.
 #
 # The script also sends its live state as JSON to the Nocturn Companion app on 127.0.0.1:9123.
 
@@ -38,7 +40,7 @@ import functools
 
 import Live
 from _Framework.ControlSurface import ControlSurface
-from _Framework.InputControlElement import MIDI_CC_TYPE
+from _Framework.InputControlElement import MIDI_CC_TYPE, MIDI_NOTE_TYPE
 from _Framework.EncoderElement import EncoderElement
 from _Framework.ButtonElement import ButtonElement
 from _Framework.SliderElement import SliderElement
@@ -70,6 +72,7 @@ FX_CC = 24
 INST_CC = 25
 MIXER_CC = 26
 SPEED_DIAL_PUSH_CC = 27
+TOUCH_NOTES = list(range(1, 11))  # touch sensors: encoders, speed dial, crossfader
 
 # Live state for the on-screen companion app (UDP, this Mac only). Sends are fire-and-forget:
 # nothing changes if the app isn't running.
@@ -345,6 +348,8 @@ class Nocturn(ControlSurface):
         self._state_dirty = True
         self._ticks = 0
         self._last_views = None
+        self._activity = 0     # counts Nocturn touches and presses; the app wakes when it changes
+        self._app_toggles = 0  # counts Inst presses; the app shows / hides when it changes
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.setblocking(False)
         with self.component_guard():
@@ -389,6 +394,14 @@ class Nocturn(ControlSurface):
             element.add_value_listener(cb)
         for b in self._top_buttons:
             b.add_value_listener(self._on_top_button, identify_sender=True)
+
+        # Activity for the companion app. Knobs and the crossfader are mapped straight to Live,
+        # so their touch sensors stand in for them.
+        self._touches = tuple(ButtonElement(True, MIDI_NOTE_TYPE, CHANNEL, n) for n in TOUCH_NOTES)
+        self._activity_sources = list(self._touches) + list(self._top_buttons) + [
+            e for e, cb in self._listeners]
+        for element in self._activity_sources:
+            element.add_value_listener(self._on_activity)
 
     # ------------------------------------------------------ device following
     def _on_selected_track_changed(self):
@@ -741,43 +754,10 @@ class Nocturn(ControlSurface):
 
     @_logged
     def _on_inst(self, value):
-        """Jump to the selected track's instrument (unfolding it); press again to fold / unfold it."""
-        if not value:
-            return
-        track = self.song().view.selected_track
-        if track is None:
-            return
-        instrument = None
-        for d in track.devices:
-            try:
-                if d.type == Live.Device.DeviceType.instrument:
-                    instrument = d
-                    break
-            except Exception:
-                pass
-        if instrument is None:
-            self.show_message('No instrument on this track')
-            return
-        already_there = (self._device == instrument and
-                         self.application().view.is_view_visible('Detail/DeviceChain'))
-        self._show_device_view()
-        if already_there:
-            # Second press: fold / unfold the instrument in the device chain.
-            try:
-                instrument.view.is_collapsed = not instrument.view.is_collapsed
-                self.show_message('%s: %s' % (instrument.name,
-                                              'folded' if instrument.view.is_collapsed else 'unfolded'))
-            except Exception:
-                _log('Could not fold/unfold:\n' + traceback.format_exc())
-            return
-        self.song().view.select_device(instrument)
-        try:
-            if instrument.view.is_collapsed:
-                instrument.view.is_collapsed = False
-        except Exception:
-            pass
-        self._update_device()
-        self.show_message('Instrument: %s' % instrument.name)
+        """Show / hide the companion app."""
+        if value:
+            self._app_toggles += 1
+            self._state_dirty = True
 
     # ------------------------------------------------------ FX / mixer
     @_logged
@@ -881,32 +861,28 @@ class Nocturn(ControlSurface):
     def _on_value_changed(self):
         self._state_dirty = True
 
+    def _on_activity(self, value):
+        if value:
+            self._activity += 1
+            self._state_dirty = True
+
     def _view_state(self):
         """Which views the front-strip buttons switch, as Live shows them right now."""
         try:
             view = self.application().view
             vis = view.is_view_visible
             browse = bool(getattr(view, 'browse_mode', False))
-            return (vis('Detail'), vis('Detail/Clip'), vis('Session'), vis('Browser'), browse,
-                    self._is_instrument(self._device))
+            return (vis('Detail'), vis('Detail/Clip'), vis('Session'), vis('Browser'), browse)
         except Exception:
-            return (False, False, False, False, False, False)
-
-    @staticmethod
-    def _is_instrument(device):
-        try:
-            return device is not None and device.type == Live.Device.DeviceType.instrument
-        except Exception:
-            return False
+            return (False, False, False, False, False)
 
     def _check_views(self):
         views = self._view_state()
         if views != self._last_views:
             self._last_views = views
-            detail, clip, session, browser, browse, instrument = views
+            detail, clip, session, browser, browse = views
             self._user_button.send_value(127 if browser else 0, True)
             self._fx_button.send_value(127 if browse else 0, True)
-            self._inst_button.send_value(127 if instrument else 0, True)
             self._state_dirty = True
 
     def update_display(self):
@@ -980,7 +956,7 @@ class Nocturn(ControlSurface):
             index, count = self._bank_index, len(self._banks)
             page_name = self._bank_names[self._bank_index] if self._bank_names else ''
         step = 'band' if eq else 'page'
-        detail, clip, session, browser, browse, instrument = self._last_views or self._view_state()
+        detail, clip, session, browser, browse = self._last_views or self._view_state()
         # label: the word shown in the button; caption: what the button switches between.
         funcs = [
             {'label': 'Clip' if clip else 'Device', 'caption': 'Clip / Device', 'lit': detail},
@@ -989,7 +965,7 @@ class Nocturn(ControlSurface):
             {'label': 'Next ' + step, 'lit': index < count - 1 and not self._mixer_mode},
             {'label': 'Browser', 'lit': browser},
             {'label': 'Hot-Swap', 'lit': browse},
-            {'label': 'Instrument', 'lit': instrument},
+            {'label': 'Hide app', 'caption': 'Show / hide app', 'lit': False},
             {'label': 'Mixer', 'lit': self._mixer_mode},
         ]
         fader = self._fader_target()
@@ -1010,6 +986,8 @@ class Nocturn(ControlSurface):
                 'held': self._dial_track_mode,
             },
             'fader': self._param_state(fader, 'Track pan' if self._mixer_mode else 'Crossfader'),
+            'activity': self._activity,
+            'appToggle': self._app_toggles,
         }
 
     # -------------------------------------------------------------- teardown
@@ -1026,6 +1004,11 @@ class Nocturn(ControlSurface):
         for b in self._top_buttons:
             try:
                 b.remove_value_listener(self._on_top_button)
+            except Exception:
+                pass
+        for element in self._activity_sources:
+            try:
+                element.remove_value_listener(self._on_activity)
             except Exception:
                 pass
         for element, cb in self._listeners:

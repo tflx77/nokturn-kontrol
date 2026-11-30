@@ -12,7 +12,11 @@ const UDP_PORT = 9123;
 const DESIGN = { width: 1240, height: 660 }; // header + controller, in CSS px
 
 let win = null;
-let settings = { theme: 'studio', alwaysOnTop: true, bounds: null };
+const WAKE_MS = 5000;   // full view after Nocturn activity, then back to the chosen opacity
+const LEAVE_MS = 1000;  // after the pointer leaves the window
+const FADE_MS = 300;
+
+let settings = { theme: 'studio', alwaysOnTop: true, bounds: null, opacity: 1 };
 
 // ---------------------------------------------------------------- settings
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -47,6 +51,7 @@ function createWindow() {
     backgroundColor: '#1b1d20',
     alwaysOnTop: settings.alwaysOnTop,
     webPreferences: {
+      backgroundThrottling: false,
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
@@ -54,6 +59,7 @@ function createWindow() {
     },
   });
   applyOnTop();
+  win.setOpacity(restingOpacity());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   const rememberBounds = () => {
@@ -74,6 +80,71 @@ function applyOnTop() {
   win.setVisibleOnAllWorkspaces(settings.alwaysOnTop, { visibleOnFullScreen: true });
 }
 
+// ---------------------------------------------------------------- see-through window
+// The window rests at the chosen opacity and becomes fully visible while the Nocturn is in use
+// or the pointer is over it.
+let shown = 1;          // opacity on screen now
+let fadeTimer = null;
+let restTimer = null;
+let hovering = false;
+let previewing = false;
+
+function restingOpacity() {
+  return Math.min(1, Math.max(0.15, Number(settings.opacity) || 1));
+}
+
+function fadeTo(target) {
+  if (!win || win.isDestroyed()) return;
+  clearInterval(fadeTimer);
+  const from = shown;
+  const start = Date.now();
+  fadeTimer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - start) / FADE_MS);
+    shown = from + (target - from) * t;
+    if (win && !win.isDestroyed()) win.setOpacity(shown);
+    if (t >= 1) clearInterval(fadeTimer);
+  }, 16);
+}
+
+function rest(afterMs) {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => {
+    if (!hovering && !previewing) fadeTo(restingOpacity());
+  }, afterMs);
+}
+
+function wake(holdMs = WAKE_MS) {
+  if (previewing) return;
+  fadeTo(1);
+  rest(holdMs);
+}
+
+// Inst on the Nocturn shows / hides the window without taking focus from Live.
+function toggleWindow() {
+  if (!win) return;
+  if (win.isVisible()) {
+    win.hide();
+  } else {
+    win.showInactive();
+    applyOnTop();
+    wake();
+  }
+}
+
+// The script sends running counts; act only when they change, not on the first message.
+let lastActivity = null;
+let lastToggle = null;
+function handleCounters(state) {
+  if (typeof state.appToggle === 'number') {
+    if (lastToggle !== null && state.appToggle !== lastToggle) toggleWindow();
+    lastToggle = state.appToggle;
+  }
+  if (typeof state.activity === 'number') {
+    if (lastActivity !== null && state.activity !== lastActivity) wake();
+    lastActivity = state.activity;
+  }
+}
+
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
@@ -83,7 +154,9 @@ function startListener() {
   const socket = dgram.createSocket('udp4');
   socket.on('message', (msg) => {
     try {
-      send('state', JSON.parse(msg.toString('utf8')));
+      const state = JSON.parse(msg.toString('utf8'));
+      handleCounters(state);
+      send('state', state);
     } catch (_) {
       // ignore anything that isn't our JSON
     }
@@ -154,6 +227,7 @@ function buildMenu() {
         { role: 'about' },
         { type: 'separator' },
         { label: 'Install Live Script…', click: installScript },
+        { label: 'Show / Hide Window', accelerator: 'CmdOrCtrl+Shift+N', click: toggleWindow },
         {
           label: 'Always on Top',
           type: 'checkbox',
@@ -194,20 +268,51 @@ ipcMain.handle('settings:theme', (_e, theme) => {
 });
 ipcMain.handle('window:on-top', (_e, on) => { setOnTop(Boolean(on)); return settings; });
 ipcMain.handle('script:install', () => installScript());
+ipcMain.handle('settings:opacity', (_e, value) => {
+  settings.opacity = Math.min(1, Math.max(0.15, Number(value) || 1));
+  saveSettings();
+  return settings;
+});
+// While the slider is being dragged, show the chosen opacity so it can be judged.
+ipcMain.on('window:preview-opacity', (_e, value) => {
+  previewing = value !== null;
+  if (previewing) {
+    clearInterval(fadeTimer);
+    clearTimeout(restTimer);
+    shown = Math.min(1, Math.max(0.15, Number(value)));
+    win.setOpacity(shown);
+  } else if (hovering) {
+    fadeTo(1);
+  } else {
+    rest(LEAVE_MS);
+  }
+});
+ipcMain.on('window:pointer', (_e, inside) => {
+  hovering = Boolean(inside);
+  if (hovering) {
+    if (!previewing) { clearTimeout(restTimer); fadeTo(1); }
+  } else {
+    rest(LEAVE_MS);
+  }
+});
 
 // ---------------------------------------------------------------- app lifecycle
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) { win.show(); win.focus(); }
+    if (win) { win.show(); win.focus(); wake(); }
   });
   app.whenReady().then(() => {
     loadSettings();
     buildMenu();
     createWindow();
     startListener();
-    app.on('activate', () => { if (!win) createWindow(); });
+    // Clicking the Dock icon brings a hidden window back.
+    app.on('activate', () => {
+      if (!win) createWindow();
+      else if (!win.isVisible()) { win.show(); wake(); }
+    });
   });
   app.on('window-all-closed', () => app.quit());
 }

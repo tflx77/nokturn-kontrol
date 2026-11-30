@@ -38,7 +38,7 @@ Some layout slots depend on a switch on the device. Delay's time knobs follow Sy
 
 ## Nocturn Companion app
 
-The script sends its live state (device, page, knob and button labels, values and lights) as JSON over UDP to `127.0.0.1:9123`. It sends whenever something changes, and every 2 seconds as a heartbeat. The Nocturn Companion app listens there and shows the Nocturn's current functions on screen. Nothing leaves your Mac, and the script works the same without the app.
+The script sends its live state (device, page, knob and button labels, values and lights) as JSON over UDP to `127.0.0.1:9123`. It sends whenever something changes, and every 2 seconds as a heartbeat. The Nocturn Companion app listens there and shows the Nocturn's current functions on screen. Nothing leaves your Mac, and the script works the same without the app. The Inst button shows and hides the app. The state also counts touches, button presses and dial turns, so the app can become fully visible while you use the controller.
 
 ## Files
 
@@ -80,11 +80,11 @@ To find a device's exact control names, select the device with the script runnin
 | 19–26 | Learn, View, Page −, Page +, User, FX, Inst, Mixer |
 | 27 | Speed dial push |
 
-Encoder rings and button LEDs are lit by sending values back on the same CC. The Nocturn app's touch messages (notes 1–10) aren't used.
+Encoder rings and button LEDs are lit by sending values back on the same CC. The Nocturn app's touch messages (notes 1–10) are used only to tell the Nocturn Companion app that you're using the controller.
 
 ## Limitations
 
-- **Plug-in windows:** Live doesn't let scripts open or close plug-in windows, or a plug-in's parameter list. Inst jumps to the instrument and folds or unfolds it instead.
+- **Plug-in windows:** Live doesn't let scripts open or close plug-in windows, or a plug-in's parameter list.
 - **Arrangement mixer:** scripts can't show or hide it. The Mixer button gives you a mixer mode on the Nocturn instead.
 - **LFO and Shaper:** these are Max for Live devices, and their page 1 names are best guesses until `nocturn_devices.txt` records the real ones.
 - **Button under the speed dial:** that's a logo, not a button, so it sends nothing.

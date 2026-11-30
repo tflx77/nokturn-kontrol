@@ -202,6 +202,27 @@
   });
   $('install').addEventListener('click', () => window.companion.installScript());
 
+  // Opacity: how see-through the window rests while the Nocturn isn't in use.
+  const opacityInput = $('opacity');
+  const opacityValue = $('opacity-value');
+  const showOpacity = (fraction) => {
+    const pct = Math.round(fraction * 100);
+    opacityInput.value = String(pct);
+    opacityValue.textContent = `${pct}%`;
+  };
+  opacityInput.addEventListener('input', () => {
+    const v = Number(opacityInput.value) / 100;
+    opacityValue.textContent = `${opacityInput.value}%`;
+    window.companion.previewOpacity(v);
+  });
+  opacityInput.addEventListener('change', async () => {
+    const s = await window.companion.setOpacity(Number(opacityInput.value) / 100);
+    showOpacity(s.opacity);
+    window.companion.previewOpacity(null);
+  });
+  document.documentElement.addEventListener('mouseenter', () => window.companion.pointer(true));
+  document.documentElement.addEventListener('mouseleave', () => window.companion.pointer(false));
+
   window.companion.onState((msg) => {
     if (!msg || msg.v !== 1) return;
     state = msg;
@@ -219,6 +240,7 @@
   window.companion.getSettings().then((s) => {
     if (THEMES[s.theme]) themeId = s.theme;
     showOnTop(s.alwaysOnTop);
+    showOpacity(s.opacity ?? 1);
     buildThemePicker();
     render();
     setConnected(false);

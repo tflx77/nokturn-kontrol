@@ -9,4 +9,7 @@ contextBridge.exposeInMainWorld('companion', {
   setTheme: (id) => ipcRenderer.invoke('settings:theme', id),
   setOnTop: (on) => ipcRenderer.invoke('window:on-top', on),
   installScript: () => ipcRenderer.invoke('script:install'),
+  setOpacity: (value) => ipcRenderer.invoke('settings:opacity', value),
+  previewOpacity: (value) => ipcRenderer.send('window:preview-opacity', value),
+  pointer: (inside) => ipcRenderer.send('window:pointer', inside),
 });
