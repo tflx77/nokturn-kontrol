@@ -34,11 +34,12 @@ The app shows "Live: track name" with a green light once the script is talking t
 ## Using the app
 
 - **Themes:** switch between **Studio**, **Hardware** and **Rack Sampler** in the title bar. The layout never changes between themes; only the look does. The app remembers your choice.
-- **Always on top:** use the **On top** button, or press Cmd+T. The window stays above Live, including when Live is full screen.
+- **On top / Pop up:** the button in the title bar switches between two modes (or press Cmd+T). Both keep the window above Live, including when Live is full screen.
+  - **On top:** the window is always visible.
+  - **Pop up:** the window stays hidden until you touch a knob or the crossfader, press a button or turn the speed dial. It appears without taking focus from Live and hides again after 2 seconds without activity. It stays up while you're moving the mouse over it.
 - **Size:** resize the window freely; the controller scales to fit. The app remembers the window's size and position.
 - **Front strip:** each button shows its function. Learn and View show the view that's active (Clip or Device, Arrange or Session), and Browser, Hot-Swap and Mixer light up while they're on, as do the buttons on the Nocturn itself.
-- **Show / hide:** press **Inst** on the Nocturn to hide the app, and again to bring it back without taking focus from Live. Cmd+Shift+N in the app, or clicking its Dock icon, also brings it back.
-- **Opacity:** the slider in the title bar sets how see-through the window is while you're not using the Nocturn, so it can stay over Live without hiding it. Touching a knob or the crossfader, pressing a button or turning the speed dial makes it fully visible; 5 seconds after you stop, it fades back. It's also fully visible while the pointer is over it.
+- **Show / hide:** in On top mode, press **Inst** on the Nocturn to hide the app, and again to bring it back without taking focus from Live. Cmd+Shift+N in the app, or clicking its Dock icon, also shows or hides it.
 
 The control script is documented in [`live-script/Nocturn_Automap/README.md`](live-script/Nocturn_Automap/README.md), with a table of every control in [`QUICK_REFERENCE.md`](live-script/Nocturn_Automap/QUICK_REFERENCE.md).
 

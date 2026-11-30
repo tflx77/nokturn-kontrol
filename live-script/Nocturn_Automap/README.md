@@ -38,7 +38,7 @@ Some layout slots depend on a switch on the device. Delay's time knobs follow Sy
 
 ## Nocturn Companion app
 
-The script sends its live state (device, page, knob and button labels, values and lights) as JSON over UDP to `127.0.0.1:9123`. It sends whenever something changes, and every 2 seconds as a heartbeat. The Nocturn Companion app listens there and shows the Nocturn's current functions on screen. Nothing leaves your Mac, and the script works the same without the app. The Inst button shows and hides the app. The state also counts touches, button presses and dial turns, so the app can become fully visible while you use the controller.
+The script sends its live state (device, page, knob and button labels, values and lights) as JSON over UDP to `127.0.0.1:9123`. It sends whenever something changes, and every 2 seconds as a heartbeat. The Nocturn Companion app listens there and shows the Nocturn's current functions on screen. Nothing leaves your Mac, and the script works the same without the app. The Inst button shows and hides the app. The state also counts touches, button presses and dial turns, so the app's Pop up mode can show it while you use the controller.
 
 ## Files
 

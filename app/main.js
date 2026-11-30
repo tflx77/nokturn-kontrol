@@ -12,11 +12,10 @@ const UDP_PORT = 9123;
 const DESIGN = { width: 1240, height: 660 }; // header + controller, in CSS px
 
 let win = null;
-const WAKE_MS = 5000;   // full view after Nocturn activity, then back to the chosen opacity
-const LEAVE_MS = 1000;  // after the pointer leaves the window
-const FADE_MS = 300;
+const POPUP_HIDE_MS = 2000; // pop-up mode: hide this long after the last Nocturn activity
 
-let settings = { theme: 'studio', alwaysOnTop: true, bounds: null, opacity: 1 };
+// mode: 'ontop' = always visible above Live; 'popup' = appears while the Nocturn is in use.
+let settings = { theme: 'studio', mode: 'ontop', bounds: null };
 
 // ---------------------------------------------------------------- settings
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -24,6 +23,9 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 function loadSettings() {
   try {
     settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) };
+    if (settings.mode !== 'popup') settings.mode = 'ontop';
+    delete settings.opacity;
+    delete settings.alwaysOnTop;
   } catch (_) {
     // first run: defaults
   }
@@ -49,7 +51,8 @@ function createWindow() {
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 14, y: 13 },
     backgroundColor: '#1b1d20',
-    alwaysOnTop: settings.alwaysOnTop,
+    alwaysOnTop: true,
+    show: settings.mode === 'ontop',
     webPreferences: {
       backgroundThrottling: false,
       preload: path.join(__dirname, 'preload.js'),
@@ -59,7 +62,6 @@ function createWindow() {
     },
   });
   applyOnTop();
-  win.setOpacity(restingOpacity());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   const rememberBounds = () => {
@@ -75,60 +77,59 @@ function createWindow() {
 
 function applyOnTop() {
   if (!win) return;
-  // 'floating' keeps it above Live, and visibleOnFullScreen keeps it there when Live is full screen.
-  win.setAlwaysOnTop(settings.alwaysOnTop, 'floating');
-  win.setVisibleOnAllWorkspaces(settings.alwaysOnTop, { visibleOnFullScreen: true });
+  // In both modes the window floats above Live, including when Live is full screen.
+  win.setAlwaysOnTop(true, 'floating');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 }
 
-// ---------------------------------------------------------------- see-through window
-// The window rests at the chosen opacity and becomes fully visible while the Nocturn is in use
-// or the pointer is over it.
-let shown = 1;          // opacity on screen now
-let fadeTimer = null;
-let restTimer = null;
+// ---------------------------------------------------------------- on top / pop up
+let hideTimer = null;
 let hovering = false;
-let previewing = false;
 
-function restingOpacity() {
-  return Math.min(1, Math.max(0.15, Number(settings.opacity) || 1));
+function showWindow() {
+  if (!win) return;
+  if (!win.isVisible()) {
+    win.showInactive(); // don't take focus from Live
+    applyOnTop();
+  }
 }
 
-function fadeTo(target) {
-  if (!win || win.isDestroyed()) return;
-  clearInterval(fadeTimer);
-  const from = shown;
-  const start = Date.now();
-  fadeTimer = setInterval(() => {
-    const t = Math.min(1, (Date.now() - start) / FADE_MS);
-    shown = from + (target - from) * t;
-    if (win && !win.isDestroyed()) win.setOpacity(shown);
-    if (t >= 1) clearInterval(fadeTimer);
-  }, 16);
+function hideWindow() {
+  if (win && win.isVisible()) win.hide();
+  hovering = false;
+  send('window:hidden');
 }
 
-function rest(afterMs) {
-  clearTimeout(restTimer);
-  restTimer = setTimeout(() => {
-    if (!hovering && !previewing) fadeTo(restingOpacity());
-  }, afterMs);
+// Pop-up mode: show now, hide once the Nocturn and the pointer have been idle for a while.
+function popUp() {
+  if (settings.mode !== 'popup') return;
+  showWindow();
+  scheduleHide();
 }
 
-function wake(holdMs = WAKE_MS) {
-  if (previewing) return;
-  fadeTo(1);
-  rest(holdMs);
+function scheduleHide() {
+  clearTimeout(hideTimer);
+  if (settings.mode !== 'popup') return;
+  hideTimer = setTimeout(() => {
+    if (settings.mode === 'popup' && !hovering) hideWindow();
+  }, POPUP_HIDE_MS);
 }
 
-// Inst on the Nocturn shows / hides the window without taking focus from Live.
+// Inst on the Nocturn shows / hides the window in on-top mode.
 function toggleWindow() {
   if (!win) return;
-  if (win.isVisible()) {
-    win.hide();
-  } else {
-    win.showInactive();
-    applyOnTop();
-    wake();
-  }
+  if (win.isVisible()) hideWindow();
+  else showWindow();
+}
+
+function setMode(mode) {
+  settings.mode = mode === 'popup' ? 'popup' : 'ontop';
+  saveSettings();
+  clearTimeout(hideTimer);
+  if (settings.mode === 'ontop') showWindow();
+  else scheduleHide();
+  buildMenu();
+  send('settings', settings);
 }
 
 // The script sends running counts; act only when they change, not on the first message.
@@ -136,11 +137,11 @@ let lastActivity = null;
 let lastToggle = null;
 function handleCounters(state) {
   if (typeof state.appToggle === 'number') {
-    if (lastToggle !== null && state.appToggle !== lastToggle) toggleWindow();
+    if (lastToggle !== null && state.appToggle !== lastToggle && settings.mode === 'ontop') toggleWindow();
     lastToggle = state.appToggle;
   }
   if (typeof state.activity === 'number') {
-    if (lastActivity !== null && state.activity !== lastActivity) wake();
+    if (lastActivity !== null && state.activity !== lastActivity) popUp();
     lastActivity = state.activity;
   }
 }
@@ -229,11 +230,11 @@ function buildMenu() {
         { label: 'Install Live Script…', click: installScript },
         { label: 'Show / Hide Window', accelerator: 'CmdOrCtrl+Shift+N', click: toggleWindow },
         {
-          label: 'Always on Top',
+          label: 'Pop-up Mode',
           type: 'checkbox',
-          checked: settings.alwaysOnTop,
+          checked: settings.mode === 'popup',
           accelerator: 'CmdOrCtrl+T',
-          click: (item) => setOnTop(item.checked),
+          click: (item) => setMode(item.checked ? 'popup' : 'ontop'),
         },
         { type: 'separator' },
         { role: 'hide' },
@@ -251,14 +252,6 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-function setOnTop(on) {
-  settings.alwaysOnTop = on;
-  saveSettings();
-  applyOnTop();
-  buildMenu();
-  send('settings', settings);
-}
-
 // ---------------------------------------------------------------- IPC
 ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:theme', (_e, theme) => {
@@ -266,34 +259,13 @@ ipcMain.handle('settings:theme', (_e, theme) => {
   saveSettings();
   return settings;
 });
-ipcMain.handle('window:on-top', (_e, on) => { setOnTop(Boolean(on)); return settings; });
+ipcMain.handle('window:mode', (_e, mode) => { setMode(mode); return settings; });
 ipcMain.handle('script:install', () => installScript());
-ipcMain.handle('settings:opacity', (_e, value) => {
-  settings.opacity = Math.min(1, Math.max(0.15, Number(value) || 1));
-  saveSettings();
-  return settings;
-});
-// While the slider is being dragged, show the chosen opacity so it can be judged.
-ipcMain.on('window:preview-opacity', (_e, value) => {
-  previewing = value !== null;
-  if (previewing) {
-    clearInterval(fadeTimer);
-    clearTimeout(restTimer);
-    shown = Math.min(1, Math.max(0.15, Number(value)));
-    win.setOpacity(shown);
-  } else if (hovering) {
-    fadeTo(1);
-  } else {
-    rest(LEAVE_MS);
-  }
-});
+// Pop-up mode keeps the window up while the pointer is over it.
 ipcMain.on('window:pointer', (_e, inside) => {
   hovering = Boolean(inside);
-  if (hovering) {
-    if (!previewing) { clearTimeout(restTimer); fadeTo(1); }
-  } else {
-    rest(LEAVE_MS);
-  }
+  if (hovering) clearTimeout(hideTimer);
+  else scheduleHide();
 });
 
 // ---------------------------------------------------------------- app lifecycle
@@ -301,7 +273,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) { win.show(); win.focus(); wake(); }
+    if (win) { win.show(); win.focus(); scheduleHide(); }
   });
   app.whenReady().then(() => {
     loadSettings();
@@ -311,7 +283,7 @@ if (!app.requestSingleInstanceLock()) {
     // Clicking the Dock icon brings a hidden window back.
     app.on('activate', () => {
       if (!win) createWindow();
-      else if (!win.isVisible()) { win.show(); wake(); }
+      else if (!win.isVisible()) { win.show(); scheduleHide(); }
     });
   });
   app.on('window-all-closed', () => app.quit());

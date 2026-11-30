@@ -194,34 +194,32 @@
   window.addEventListener('resize', fit);
 
   // ------------------------------------------------------------ wiring
-  const onTopBtn = $('ontop');
-  const showOnTop = (on) => onTopBtn.setAttribute('aria-pressed', String(on));
-  onTopBtn.addEventListener('click', async () => {
-    const s = await window.companion.setOnTop(onTopBtn.getAttribute('aria-pressed') !== 'true');
-    showOnTop(s.alwaysOnTop);
+  // On top / Pop up: the button shows the current mode and switches to the other.
+  const modeBtn = $('mode');
+  const showMode = (mode) => { modeBtn.textContent = mode === 'popup' ? 'Pop up' : 'On top'; };
+  modeBtn.addEventListener('click', async () => {
+    const s = await window.companion.setMode(modeBtn.textContent === 'Pop up' ? 'ontop' : 'popup');
+    showMode(s.mode);
   });
   $('install').addEventListener('click', () => window.companion.installScript());
 
-  // Opacity: how see-through the window rests while the Nocturn isn't in use.
-  const opacityInput = $('opacity');
-  const opacityValue = $('opacity-value');
-  const showOpacity = (fraction) => {
-    const pct = Math.round(fraction * 100);
-    opacityInput.value = String(pct);
-    opacityValue.textContent = `${pct}%`;
-  };
-  opacityInput.addEventListener('input', () => {
-    const v = Number(opacityInput.value) / 100;
-    opacityValue.textContent = `${opacityInput.value}%`;
-    window.companion.previewOpacity(v);
+  // Pop-up mode stays up while the mouse is being used over the window. Only real movement counts,
+  // so a window that pops up under a still pointer still hides.
+  // (Chromium sends a synthetic mousemove when a window appears under the pointer, so compare positions.)
+  let pointerInside = false;
+  let lastPos = null;
+  document.addEventListener('mousemove', (e) => {
+    if (pointerInside) return;
+    if (!lastPos) { lastPos = [e.screenX, e.screenY]; return; }
+    if (Math.abs(e.screenX - lastPos[0]) + Math.abs(e.screenY - lastPos[1]) < 3) return;
+    pointerInside = true;
+    window.companion.pointer(true);
   });
-  opacityInput.addEventListener('change', async () => {
-    const s = await window.companion.setOpacity(Number(opacityInput.value) / 100);
-    showOpacity(s.opacity);
-    window.companion.previewOpacity(null);
+  document.documentElement.addEventListener('mouseleave', () => {
+    lastPos = null;
+    if (pointerInside) { pointerInside = false; window.companion.pointer(false); }
   });
-  document.documentElement.addEventListener('mouseenter', () => window.companion.pointer(true));
-  document.documentElement.addEventListener('mouseleave', () => window.companion.pointer(false));
+  window.companion.onHidden(() => { pointerInside = false; lastPos = null; });
 
   window.companion.onState((msg) => {
     if (!msg || msg.v !== 1) return;
@@ -235,12 +233,11 @@
     e.textContent = text;
     e.hidden = false;
   });
-  window.companion.onSettings((s) => showOnTop(s.alwaysOnTop));
+  window.companion.onSettings((s) => showMode(s.mode));
 
   window.companion.getSettings().then((s) => {
     if (THEMES[s.theme]) themeId = s.theme;
-    showOnTop(s.alwaysOnTop);
-    showOpacity(s.opacity ?? 1);
+    showMode(s.mode);
     buildThemePicker();
     render();
     setConnected(false);

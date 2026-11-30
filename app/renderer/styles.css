@@ -23,10 +23,8 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
   background: #1b1d20;
   -webkit-app-region: drag;
 }
-#header button, #header .segmented, #header .opacity { -webkit-app-region: no-drag; }
-.opacity { display: flex; align-items: center; gap: 8px; margin-right: 12px; font-size: 13px; color: #c9ccd0; }
-.opacity input { width: 110px; accent-color: #e9e7e1; }
-.opacity output { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+#header button, #header .segmented { -webkit-app-region: no-drag; }
+.pin { min-width: 5.5em; }
 .spacer { flex: 1; }
 .connection { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c9ccd0; }
 .connection .dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7178; }
@@ -42,8 +40,7 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
   background: transparent;
   color: #d6d4ce;
 }
-.segmented button[aria-pressed="true"], .pin[aria-pressed="true"] { background: #e9e7e1; color: #1c1f23; }
-.pin { background: #2a2e33; }
+.segmented button[aria-pressed="true"], .pin { background: #e9e7e1; color: #1c1f23; }
 
 /* Stage: drawn at a fixed design size and scaled to fit the window */
 #viewport { flex: 1; position: relative; overflow: hidden; }

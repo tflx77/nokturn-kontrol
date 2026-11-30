@@ -24,7 +24,7 @@
 #   User and FX light while the browser or Hot-Swap is active.
 #
 # Touching a knob or the crossfader (the Nocturn app's touch notes 1-10), pressing a button or
-# turning the speed dial counts as activity: the companion app becomes fully visible again.
+# turning the speed dial counts as activity: in Pop up mode the companion app appears.
 #
 # The script also sends its live state as JSON to the Nocturn Companion app on 127.0.0.1:9123.
 
