@@ -24,7 +24,8 @@
 #   User and FX light while the browser or Hot-Swap is active.
 #
 # Touching a knob or the crossfader (the Nocturn app's touch notes 1-10), pressing a button or
-# turning the speed dial counts as activity: in Pop up mode the companion app appears.
+# turning the speed dial counts as activity: in Pop up mode the companion app appears, and stays
+# up while a knob is still touched or a button is still held.
 #
 # The script also sends its live state as JSON to the Nocturn Companion app on 127.0.0.1:9123.
 
@@ -78,6 +79,7 @@ TOUCH_NOTES = list(range(1, 11))  # touch sensors: encoders, speed dial, crossfa
 # nothing changes if the app isn't running.
 COMPANION_ADDR = ('127.0.0.1', 9123)
 HEARTBEAT_TICKS = 20  # update_display runs about every 100 ms, so about every 2 s
+HOLD_LIMIT = 30.0     # seconds; forget a touch or press whose release never arrived
 
 RELATIVE = Live.MidiMap.MapMode.relative_two_compliment
 NavDirection = Live.Application.Application.View.NavDirection
@@ -350,6 +352,7 @@ class Nocturn(ControlSurface):
         self._last_views = None
         self._activity = 0     # counts Nocturn touches and presses; the app wakes when it changes
         self._app_toggles = 0  # counts Inst presses; the app shows / hides when it changes
+        self._held = {}        # touched knobs / held buttons -> time pressed
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.setblocking(False)
         with self.component_guard():
@@ -401,7 +404,7 @@ class Nocturn(ControlSurface):
         self._activity_sources = list(self._touches) + list(self._top_buttons) + [
             e for e, cb in self._listeners]
         for element in self._activity_sources:
-            element.add_value_listener(self._on_activity)
+            element.add_value_listener(self._on_activity, identify_sender=True)
 
     # ------------------------------------------------------ device following
     def _on_selected_track_changed(self):
@@ -861,10 +864,24 @@ class Nocturn(ControlSurface):
     def _on_value_changed(self):
         self._state_dirty = True
 
-    def _on_activity(self, value):
+    def _on_activity(self, value, sender):
+        # The speed dial only sends turn steps; touch sensors and buttons also send a release (0).
+        if sender is not self._speed_dial:
+            if value:
+                self._held[sender] = time.time()
+            else:
+                self._held.pop(sender, None)
+            self._state_dirty = True
         if value:
             self._activity += 1
             self._state_dirty = True
+
+    def _holding(self):
+        now = time.time()
+        for element, since in list(self._held.items()):
+            if now - since > HOLD_LIMIT:
+                del self._held[element]
+        return bool(self._held)
 
     def _view_state(self):
         """Which views the front-strip buttons switch, as Live shows them right now."""
@@ -988,6 +1005,7 @@ class Nocturn(ControlSurface):
             'fader': self._param_state(fader, 'Track pan' if self._mixer_mode else 'Crossfader'),
             'activity': self._activity,
             'appToggle': self._app_toggles,
+            'holding': self._holding(),
         }
 
     # -------------------------------------------------------------- teardown

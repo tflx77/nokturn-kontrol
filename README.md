@@ -36,7 +36,7 @@ The app shows "Live: track name" with a green light once the script is talking t
 - **Themes:** switch between **Studio**, **Hardware** and **Rack Sampler** in the title bar. The layout never changes between themes; only the look does. The app remembers your choice.
 - **On top / Pop up:** the button in the title bar switches between two modes (or press Cmd+T). Both keep the window above Live, including when Live is full screen.
   - **On top:** the window is always visible.
-  - **Pop up:** the window stays hidden until you touch a knob or the crossfader, press a button or turn the speed dial. It appears without taking focus from Live and hides again after 2 seconds without activity. It stays up while you're moving the mouse over it.
+  - **Pop up:** the window stays hidden until you touch a knob or the crossfader, press a button or turn the speed dial. It appears without taking focus from Live, stays up while your finger is on a knob or a button is held, and hides 2 seconds after you let go. It stays up while you're moving the mouse over it.
 - **Size:** resize the window freely; the controller scales to fit. The app remembers the window's size and position.
 - **Front strip:** each button shows its function. Learn and View show the view that's active (Clip or Device, Arrange or Session), and Browser, Hot-Swap and Mixer light up while they're on, as do the buttons on the Nocturn itself.
 - **Show / hide:** in On top mode, press **Inst** on the Nocturn to hide the app, and again to bring it back without taking focus from Live. Cmd+Shift+N in the app, or clicking its Dock icon, also shows or hides it.

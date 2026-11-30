@@ -85,6 +85,7 @@ function applyOnTop() {
 // ---------------------------------------------------------------- on top / pop up
 let hideTimer = null;
 let hovering = false;
+let holding = false;   // a knob is still touched or a button still held on the Nocturn
 
 function showWindow() {
   if (!win) return;
@@ -111,7 +112,7 @@ function scheduleHide() {
   clearTimeout(hideTimer);
   if (settings.mode !== 'popup') return;
   hideTimer = setTimeout(() => {
-    if (settings.mode === 'popup' && !hovering) hideWindow();
+    if (settings.mode === 'popup' && !hovering && !holding) hideWindow();
   }, POPUP_HIDE_MS);
 }
 
@@ -144,6 +145,11 @@ function handleCounters(state) {
     if (lastActivity !== null && state.activity !== lastActivity) popUp();
     lastActivity = state.activity;
   }
+  // Stay up while a knob is touched or a button held; the 2-second countdown starts on release.
+  const nowHolding = Boolean(state.holding);
+  if (nowHolding && !holding) popUp();
+  if (!nowHolding && holding) scheduleHide();
+  holding = nowHolding;
 }
 
 function send(channel, payload) {
